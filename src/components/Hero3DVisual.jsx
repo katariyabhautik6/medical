@@ -183,6 +183,54 @@ export default function Hero3DVisual({ onNavigate }) {
     let wheelAngle = 0;
     let lastTs = 0;
     let rafId = null;
+    let isHeroVisible = true;
+    let cachedW = 137;
+    let cachedH = 156;
+    let cachedMaxStopDown = 178;
+    let cachedVw = window.innerWidth || 1280;
+
+    function measureLayout() {
+      cachedVw = window.innerWidth || 1280;
+      const rect = rig.getBoundingClientRect();
+      cachedW = Math.max(96, Math.round(rect.width || (cachedVw < 820 ? 112 : 137)));
+      cachedH = Math.max(108, Math.round(rect.height || (cachedVw < 820 ? 126 : 156)));
+      if (ctx) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        const tw = Math.round(cachedW * dpr);
+        const th = Math.round(cachedH * dpr);
+        if (wheelCanvas.width !== tw || wheelCanvas.height !== th) {
+          wheelCanvas.width = tw;
+          wheelCanvas.height = th;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      const offeringsEl = document.querySelector('.offerings-grid');
+      if (rightWrap && offeringsEl) {
+        const rr = rightWrap.getBoundingClientRect();
+        const or = offeringsEl.getBoundingClientRect();
+        const gapToCardsTop = or.top - rr.bottom;
+        if (Number.isFinite(gapToCardsTop)) {
+          cachedMaxStopDown = cachedVw < 820
+            ? clamp(gapToCardsTop - 16, 48, 125)
+            : clamp(gapToCardsTop - 26, 65, 220);
+        }
+      }
+    }
+
+    function startLoop() {
+      if (!rafId && isHeroVisible) {
+        lastTs = 0;
+        rafId = window.requestAnimationFrame(frame);
+      }
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
 
     function syncFromScroll() {
       const sy = window.scrollY || window.pageYOffset || 0;
@@ -192,20 +240,7 @@ export default function Hero3DVisual({ onNavigate }) {
         scrollVelocity = clamp(scrollVelocity + delta * 0.045, 0, 2.4);
       }
       targetPop = clamp(sy / 250, 0, 1);
-    }
-
-    function sizeOverlayCanvas() {
-      if (!ctx) return { w: 137, h: 156 };
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = wheelCanvas.getBoundingClientRect();
-      const w = Math.max(110, Math.round(rect.width || 137));
-      const h = Math.max(120, Math.round(rect.height || 156));
-      if (wheelCanvas.width !== Math.round(w * dpr) || wheelCanvas.height !== Math.round(h * dpr)) {
-        wheelCanvas.width = Math.round(w * dpr);
-        wheelCanvas.height = Math.round(h * dpr);
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      return { w, h };
+      if (isHeroVisible) startLoop();
     }
 
     function applyImaxRideTransform(pop, t, speedBoost) {
@@ -216,37 +251,29 @@ export default function Hero3DVisual({ onNavigate }) {
 
       if (rideP <= 0.004) {
         rig.style.transform = `translate3d(0px, ${idleFloat}px, 0px)`;
-        rig.style.opacity = '1';
-        rig.style.filter = 'drop-shadow(0 10px 14px rgba(15, 23, 42, 0.16))';
-        if (rightWrap) rightWrap.style.pointerEvents = '';
+        if (rightWrap && rightWrap.style.pointerEvents) rightWrap.style.pointerEvents = '';
         return;
       }
 
-      const vw = window.innerWidth || 1280;
-      const offeringsEl = document.querySelector('.offerings-grid');
-      let maxStopDown = 178;
-      if (rightWrap && offeringsEl && rightWrap.getBoundingClientRect && offeringsEl.getBoundingClientRect) {
-        const rr = rightWrap.getBoundingClientRect();
-        const or = offeringsEl.getBoundingClientRect();
-        const gapToCardsTop = or.top - rr.bottom;
-        if (Number.isFinite(gapToCardsTop)) {
-          maxStopDown = clamp(gapToCardsTop - 26, 65, 220);
-        }
-      }
-
-      const stopLeftPx = -rideP * Math.min(vw * 0.16, 175);
-      const stopDownPx = rideP * maxStopDown;
-      const popZ = rideP * 165;
-      const popScale = 1 + rideP * 0.34;
-      const leanDeg = -rideP * 3.5 + Math.sin(t * 2.2) * 0.8;
+      const isMobile = cachedVw < 820;
+      const stopLeftPx = isMobile
+        ? Math.sin(rideP * Math.PI) * Math.min(cachedVw * 0.16, 56)
+        : -rideP * Math.min(cachedVw * 0.16, 175);
+      const stopDownPx = isMobile ? rideP * 14 : rideP * cachedMaxStopDown;
+      const popZ = rideP * (isMobile ? 96 : 165);
+      const popScale = 1 + rideP * (isMobile ? 0.18 : 0.34);
+      const leanDeg = (isMobile ? 1 : -1) * rideP * 3.5 + Math.sin(t * 2.2) * 0.8;
 
       rig.style.transform = `translate3d(${stopLeftPx}px, ${stopDownPx + idleFloat + engineHum}px, ${popZ}px) scale(${popScale}) rotate(${leanDeg}deg)`;
-      rig.style.opacity = '1';
-      rig.style.filter = `drop-shadow(0 ${12 + rideP * 18}px ${14 + rideP * 20}px rgba(15, 23, 42, ${0.18 + rideP * 0.18}))`;
-      if (rightWrap) rightWrap.style.pointerEvents = rideP > 0.08 ? 'none' : '';
+      if (rightWrap) {
+        const nextPE = rideP > 0.08 ? 'none' : '';
+        if (rightWrap.style.pointerEvents !== nextPE) rightWrap.style.pointerEvents = nextPE;
+      }
     }
 
     function frame(ts) {
+      rafId = null;
+      if (!isHeroVisible) return;
       if (!lastTs) lastTs = ts;
       const dt = Math.min(0.05, (ts - lastTs) / 1000);
       lastTs = ts;
@@ -261,22 +288,47 @@ export default function Hero3DVisual({ onNavigate }) {
 
       const tSec = ts * 0.001;
       if (ctx) {
-        const sz = sizeOverlayCanvas();
-        renderWheelAndImaxFx(ctx, sz.w, sz.h, wheelAngle, currentPop, scrollVelocity, tSec);
+        renderWheelAndImaxFx(ctx, cachedW, cachedH, wheelAngle, currentPop, scrollVelocity, tSec);
       }
       applyImaxRideTransform(currentPop, tSec, scrollVelocity);
 
-      if (!reduceMotion) {
+      if (!reduceMotion && isHeroVisible) {
         rafId = window.requestAnimationFrame(frame);
       }
     }
 
+    measureLayout();
     syncFromScroll();
+
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measureLayout);
+      ro.observe(rig);
+    }
+    window.addEventListener('resize', measureLayout, { passive: true });
     window.addEventListener('scroll', syncFromScroll, { passive: true });
-    rafId = window.requestAnimationFrame(frame);
+
+    let io = null;
+    if (typeof IntersectionObserver !== 'undefined' && rightWrap) {
+      io = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.some((entry) => entry.isIntersecting);
+          isHeroVisible = visible;
+          if (visible) startLoop();
+          else stopLoop();
+        },
+        { rootMargin: '120px 0px 120px 0px' }
+      );
+      io.observe(rightWrap);
+    }
+
+    startLoop();
 
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      stopLoop();
+      if (io) io.disconnect();
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', measureLayout);
       window.removeEventListener('scroll', syncFromScroll);
     };
   }, []);

@@ -13,6 +13,8 @@ html {
   -webkit-text-size-adjust: 100%;
   color-scheme: light;
   scrollbar-width: none;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 html::-webkit-scrollbar,
@@ -27,7 +29,9 @@ body {
   line-height: 1.55;
   color: var(--color-text);
   background-color: var(--color-bg);
-  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
+  overscroll-behavior-x: none;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
   min-height: 100vh;
@@ -37,6 +41,8 @@ body {
 
 main {
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
 }
 
 ::selection {
@@ -91,9 +97,20 @@ a:hover {
 
 .container {
   width: 100%;
+  min-width: 0;
   max-width: var(--container-max);
   margin-inline: auto;
   padding-inline: var(--space-4);
+}
+
+.container > * {
+  min-width: 0;
+}
+
+@media (max-width: 479px) {
+  .container {
+    padding-inline: 0.75rem;
+  }
 }
 
 @media (min-width: 768px) {
@@ -104,6 +121,7 @@ a:hover {
 
 .section {
   padding-block: var(--space-8);
+  overflow-x: clip;
 }
 
 @media (min-width: 1024px) {
@@ -181,10 +199,10 @@ a:hover {
 
 @keyframes marqueeRightToLeft {
   0% {
-    transform: translateX(0%);
+    transform: translate3d(0%, 0, 0);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
@@ -198,19 +216,20 @@ a:hover {
 }
 
 .page-enter {
-  animation: fadeSlideUp 0.34s var(--ease-out) both;
+  animation: fadeSlideUp 0.26s var(--ease-out) both;
 }
 
 .scroll-reveal {
   opacity: 0;
-  transform: translateY(22px) scale(0.985);
-  transition: opacity 0.55s var(--ease-out), transform 0.55s var(--ease-out);
-  transition-delay: calc(var(--stagger-idx, 0) * 45ms);
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 0.36s var(--ease-out), transform 0.36s var(--ease-out);
+  transition-delay: calc(var(--stagger-idx, 0) * 30ms);
 }
 
 .scroll-reveal.is-revealed {
   opacity: 1;
   transform: none;
+  will-change: auto;
 }
 
 .cart-btn-bounce {

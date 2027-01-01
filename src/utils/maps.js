@@ -211,7 +211,19 @@ export async function resolveLocation(rawInput) {
     source: localPreset ? 'preset' : 'direct'
   };
 
-  if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(clean)) {
+  const normalizedClean = clean.toLowerCase().replace(/[\s,]+/g, ' ');
+  const exactLocalPreset = Boolean(
+    localPreset &&
+      (normalizedClean === `${localPreset.label} ${localPreset.pincode}`.toLowerCase().replace(/[\s,]+/g, ' ') ||
+        normalizedClean === localPreset.label.toLowerCase().replace(/[\s,]+/g, ' ') ||
+        (/^\d{6}$/.test(clean) && localPreset.pincode === clean))
+  );
+
+  if (exactLocalPreset) {
+    resolved.displayName = `${localPreset.label}, Uttar Pradesh — ${localPreset.pincode}`;
+    resolved.mapQuery = `${localPreset.label}, ${localPreset.pincode}, Uttar Pradesh, India`;
+    resolved.source = 'preset';
+  } else if (/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(clean)) {
     const [latStr, lonStr] = clean.split(',').map((n) => n.trim());
     resolved.lat = Number(latStr);
     resolved.lng = Number(lonStr);
@@ -400,12 +412,32 @@ export function create3dDeliveryScene(canvas, opts) {
   let holdTimer = 0;
   let lastTime = 0;
   let rafId = null;
+  let isSceneVisible = true;
   let dragging = false;
   let lastPtrX = 0;
   let lastPtrY = 0;
+  let cachedW = 520;
+  let cachedH = 260;
+  let cachedDpr = Math.min(window.devicePixelRatio || 1, 1.75);
+  let lastHudStatusText = '';
+  let lastHudBarWidth = '';
 
   const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduceMotion) progress = 0.58;
+
+  function updateCanvasSize() {
+    cachedDpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const rect = canvas.getBoundingClientRect();
+    cachedW = Math.max(260, Math.round(rect.width || 520));
+    cachedH = Math.max(200, Math.round(rect.height || 260));
+    const tw = Math.round(cachedW * cachedDpr);
+    const th = Math.round(cachedH * cachedDpr);
+    if (canvas.width !== tw || canvas.height !== th) {
+      canvas.width = tw;
+      canvas.height = th;
+    }
+    ctx.setTransform(cachedDpr, 0, 0, cachedDpr, 0, 0);
+  }
 
   const blocks = [
     { x: -3.25, z: -1.45, w: 0.62, d: 0.50, h: 0.64, color: '#dbe8ee', roof: '#c3d6df' },
@@ -669,11 +701,12 @@ export function create3dDeliveryScene(canvas, opts) {
   }
 
   function renderFrame(ts) {
+    rafId = null;
     if (!lastTime) lastTime = ts;
     const dt = Math.min(0.05, (ts - lastTime) / 1000);
     lastTime = ts;
 
-    if (!reduceMotion) {
+    if (!reduceMotion && isSceneVisible) {
       if (progress < 1) {
         progress = Math.min(1, progress + dt * 0.14);
         if (progress >= 1) holdTimer = 1.6;
@@ -683,15 +716,9 @@ export function create3dDeliveryScene(canvas, opts) {
       }
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = canvas.getBoundingClientRect();
-    const W = Math.max(280, Math.round(rect.width || 520));
-    const H = Math.max(220, Math.round(rect.height || 260));
-    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = cachedW;
+    const H = cachedH;
+    ctx.setTransform(cachedDpr, 0, 0, cachedDpr, 0, 0);
 
     const isDarkScene = typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('data-theme') === 'dark';
 
@@ -862,16 +889,38 @@ export function create3dDeliveryScene(canvas, opts) {
     const hudStatus = canvas.parentElement && canvas.parentElement.querySelector('[data-3d-live-status]');
     const hudBar = canvas.parentElement && canvas.parentElement.querySelector('[data-3d-live-bar]');
     if (hudStatus) {
-      hudStatus.textContent = progress >= 0.96
+      const nextStatus = progress >= 0.96
         ? `Delivered at Home (${state.roadKm} km completed)`
         : `${remainingKm} km left · ETA ${state.etaText}`;
+      if (nextStatus !== lastHudStatusText) {
+        lastHudStatusText = nextStatus;
+        hudStatus.textContent = nextStatus;
+      }
     }
     if (hudBar) {
-      hudBar.style.width = `${Math.round(progress * 100)}%`;
+      const nextWidth = `${Math.round(progress * 100)}%`;
+      if (nextWidth !== lastHudBarWidth) {
+        lastHudBarWidth = nextWidth;
+        hudBar.style.width = nextWidth;
+      }
     }
 
-    if (!reduceMotion) {
+    if (!reduceMotion && isSceneVisible) {
       rafId = window.requestAnimationFrame(renderFrame);
+    }
+  }
+
+  function startSceneLoop() {
+    if (!rafId && !reduceMotion && isSceneVisible) {
+      lastTime = 0;
+      rafId = window.requestAnimationFrame(renderFrame);
+    }
+  }
+
+  function stopSceneLoop() {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
     }
   }
 
@@ -897,35 +946,58 @@ export function create3dDeliveryScene(canvas, opts) {
   if (window.addEventListener) {
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('resize', updateCanvasSize, { passive: true });
   }
 
-  rafId = window.requestAnimationFrame(renderFrame);
+  let ro = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    ro = new ResizeObserver(updateCanvasSize);
+    ro.observe(canvas);
+  }
+
+  let io = null;
+  if (typeof IntersectionObserver !== 'undefined') {
+    io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        isSceneVisible = visible;
+        if (visible) startSceneLoop();
+        else stopSceneLoop();
+      },
+      { rootMargin: '150px 0px 150px 0px' }
+    );
+    io.observe(canvas);
+  }
+
+  updateCanvasSize();
+  renderFrame(performance.now());
+  startSceneLoop();
 
   return {
     setRoute: (next) => {
       state = { ...state, ...next };
       progress = reduceMotion ? 0.62 : 0;
-      if (reduceMotion) renderFrame(performance.now());
+      renderFrame(performance.now());
     },
     replay: () => {
       progress = 0;
       holdTimer = 0;
-      if (reduceMotion) {
-        progress = 1;
-        renderFrame(performance.now());
-      }
+      renderFrame(performance.now());
     },
     resetCamera: () => {
       yaw = -0.22;
       pitch = 0.62;
-      if (reduceMotion) renderFrame(performance.now());
+      renderFrame(performance.now());
     },
     destroy: () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
+      stopSceneLoop();
+      if (io) io.disconnect();
+      if (ro) ro.disconnect();
       canvas.removeEventListener('pointerdown', onPointerDown);
       if (window.removeEventListener) {
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('resize', updateCanvasSize);
       }
     }
   };

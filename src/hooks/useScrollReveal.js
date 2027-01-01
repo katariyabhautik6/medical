@@ -2,18 +2,20 @@ import { useEffect } from 'react';
 
 export function useScrollReveal(depKey) {
   useEffect(() => {
-    const targets = document.querySelectorAll(
-      '.scroll-reveal, .product-card, .offering-tile, .category-card, .lab-concern-card, .trust-item, .page-card'
+    const targets = Array.from(
+      document.querySelectorAll(
+        '.scroll-reveal, .product-card, .offering-tile, .category-card, .lab-concern-card, .trust-item, .page-card'
+      )
     );
     const vh = window.innerHeight || 800;
 
+    // Batch geometry reads BEFORE DOM writes to prevent layout thrashing on refresh/navigation
+    const visibleFlags = targets.map((el) => el.getBoundingClientRect().top < vh + 40);
+
     targets.forEach((el, idx) => {
-      if (!el.classList.contains('scroll-reveal')) {
-        el.classList.add('scroll-reveal');
-      }
-      el.style.setProperty('--stagger-idx', String(idx % 6));
-      const rect = el.getBoundingClientRect();
-      if (rect.top < vh + 40) {
+      el.classList.add('scroll-reveal');
+      el.style.setProperty('--stagger-idx', String(idx % 5));
+      if (visibleFlags[idx]) {
         el.classList.add('is-revealed');
       }
     });

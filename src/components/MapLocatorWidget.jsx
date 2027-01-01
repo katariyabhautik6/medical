@@ -23,6 +23,7 @@ export default function MapLocatorWidget({
   const startQuery = initialQuery || 'Gomti Nagar, Lucknow 226010';
   const [inputVal, setInputVal] = useState(startQuery);
   const [viewMode, setViewMode] = useState('split');
+  const [mapFrameVisible, setMapFrameVisible] = useState(idPrefix !== 'homeMap');
   const [suggestions, setSuggestions] = useState([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [gpsLoading, setGpsLoading] = useState(false);
@@ -72,6 +73,26 @@ export default function MapLocatorWidget({
     document.addEventListener('click', handleOutside);
     return () => document.removeEventListener('click', handleOutside);
   }, []);
+
+  useEffect(() => {
+    if (mapFrameVisible || typeof IntersectionObserver === 'undefined') {
+      setMapFrameVisible(true);
+      return;
+    }
+    const target = shellRef.current;
+    if (!target) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setMapFrameVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '250px 0px 250px 0px' }
+    );
+    io.observe(target);
+    return () => io.disconnect();
+  }, [mapFrameVisible]);
 
   async function executeSearch(queryText, skipCommit) {
     const clean = String(queryText || '').trim();
@@ -417,14 +438,23 @@ export default function MapLocatorWidget({
           </div>
         </div>
 
-        <iframe
-          className="gmap-iframe"
-          title="Live Google Map for delivery address and pincode"
-          src={embedUrl}
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-          allowFullScreen
-        />
+        {mapFrameVisible ? (
+          <iframe
+            className="gmap-iframe"
+            title="Live Google Map for delivery address and pincode"
+            src={embedUrl}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        ) : (
+          <div
+            className="gmap-iframe"
+            style={{ display: 'grid', placeItems: 'center', fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}
+          >
+            Loading Google Map for {mapState.displayTitle}...
+          </div>
+        )}
       </div>
     </div>
   );
