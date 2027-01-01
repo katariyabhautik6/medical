@@ -1,0 +1,134 @@
+/* ==========================================================================
+   PharmEasy-Inspired Clinical Design Tokens (#10847E Signature Teal)
+   ========================================================================== */
+
+:root {
+  /* PharmEasy Core Brand Colors */
+  --color-primary: #10847e;        /* PharmEasy Teal */
+  --color-primary-dark: #0a5c58;   /* Deep Teal for >= 4.5:1 white text contrast */
+  --color-primary-light: #e6f4f3;  /* Soft Mint-Teal Tint */
+  --color-primary-50: #f2faf9;
+
+  --color-accent: #0f766e;         /* Verified Clinical Teal-Emerald */
+  --color-accent-dark: #065f46;
+  --color-accent-light: #ecfdf5;
+
+  --color-offer: #c83236;          /* High-contrast Coral-Red Offer Tag */
+  --color-offer-bg: #fef2f2;
+  --color-wave-bg: #eef4ff;        /* PharmEasy Signature Soft Blue Section Tint */
+
+  /* Regulatory & Compliance Colors */
+  --color-rx-h: #1d4ed8;
+  --color-rx-h-bg: #eff6ff;
+  --color-rx-h1: #b91c1c;
+  --color-rx-h1-bg: #fef2f2;
+  --color-rx-x: #7c2d12;
+  --color-rx-x-bg: #fff7ed;
+  --color-otc: #046c4e;
+  --color-otc-bg: #ecfdf5;
+  --color-cold: #0369a1;
+  --color-cold-bg: #e0f2fe;
+
+  /* Neutrals */
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f4f7f9;
+  --color-border: #dfe4ea;
+  --color-border-strong: #c5cfd8;
+
+  --color-text: #30363c;
+  --color-text-secondary: #4f585e;
+  --color-text-muted: #5b656c;
+
+  /* Typography */
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Type Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: clamp(1.6rem, 2.8vw, 2.1rem);
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+
+  /* Neutral Shadows */
+  --shadow-xs: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.14);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 150ms;
+  --t-base: 240ms;
+
+  /* Layout */
+  --container-max: 1320px;
+  --header-height: 70px;
+  --z-sticky: 40;
+  --z-dropdown: 60;
+  --z-floating: 75;
+  --z-toast: 120;
+}
+
+/* Complete Pure-Black / Obsidian Dark Theme */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-primary: #2dd4bf;
+  --color-primary-dark: #0f766e;
+  --color-primary-light: #0f3331;
+  --color-primary-50: #092120;
+
+  --color-accent: #14b8a6;
+  --color-accent-dark: #5eead4;
+  --color-accent-light: #092822;
+
+  --color-offer: #ef4444;
+  --color-offer-bg: #2b1215;
+  --color-wave-bg: #080b10;
+
+  --color-rx-h: #60a5fa;
+  --color-rx-h-bg: #0f1d38;
+  --color-rx-h1: #f87171;
+  --color-rx-h1-bg: #2c1215;
+  --color-rx-x: #fdba74;
+  --color-rx-x-bg: #2b180e;
+  --color-otc: #34d399;
+  --color-otc-bg: #08241b;
+  --color-cold: #38bdf8;
+  --color-cold-bg: #0a2034;
+
+  --color-bg: #050608;
+  --color-surface: #0c0e12;
+  --color-surface-alt: #141820;
+  --color-border: #222934;
+  --color-border-strong: #323c4b;
+
+  --color-text: #f3f6fa;
+  --color-text-secondary: #c9d2de;
+  --color-text-muted: #93a1b3;
+
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.65);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.72);
+  --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.85);
+}
